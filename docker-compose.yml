@@ -1,0 +1,29 @@
+version: "3.8"
+services:
+  nfs:
+    image: itsthenetwork/nfs-server-alpine:latest
+    container_name: nfs-server
+    environment:
+      - SHARED_DIRECTORY=/exports
+    volumes:
+      - nfs_exports:/exports
+    ports:
+      - "2049:2049"   # NFS
+    restart: unless-stopped
+
+  node:
+    build: ./node
+    container_name: blockchain-node
+    depends_on:
+      - nfs
+    environment:
+      - STORAGE_DIR=/data
+      - CHAIN_FILE=/data/chain.json
+    volumes:
+      - nfs_exports:/data:rw  # mount NFS export locally as /data inside the container
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  nfs_exports:
